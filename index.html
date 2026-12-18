@@ -1,0 +1,983 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マイクエスト - スタジアムエディション</title>
+<style>
+:root {
+  --navy: #101526;
+  --blue: #2463eb;
+  --red: #e63946;
+  --yellow: #facc15;
+  --white: #f8fafc;
+  --muted: #aab5ca;
+  --panel: rgba(15, 25, 48, .91);
+  --border: rgba(255,255,255,.15);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+  color: var(--white);
+  background: #071326;
+  overflow-x: hidden;
+}
+
+/* 野球スタジアムの背景 */
+.stadium {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(50,100,180,.28), transparent 55%),
+    linear-gradient(180deg, #071326 0%, #142c4b 48%, #183d43 75%, #071c25 100%);
+}
+
+.stadium::before {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 28%;
+  height: 38%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 24px, rgba(255,255,255,.08) 25px 27px),
+    repeating-linear-gradient(0deg, #172d49 0 15px, #263e5b 16px 22px);
+  border-top: 5px solid #9aa9bb;
+  border-bottom: 7px solid #0a172b;
+  transform: perspective(500px) rotateX(-8deg);
+  box-shadow: 0 0 40px rgba(0,0,0,.7);
+}
+
+.stadium::after {
+  content: "";
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: -35%;
+  height: 70%;
+  background:
+    radial-gradient(ellipse at 50% 0%, #4d8d48 0%, #27663c 40%, #123b2d 75%);
+  border-radius: 50% 50% 0 0;
+  border-top: 5px solid rgba(210,220,180,.3);
+  box-shadow: 0 -15px 50px rgba(0,0,0,.5);
+}
+
+.field-lines {
+  position: fixed;
+  z-index: -1;
+  width: 330px;
+  height: 330px;
+  left: 50%;
+  bottom: -210px;
+  transform: translateX(-50%) rotate(45deg);
+  border: 3px solid rgba(240,240,210,.25);
+  background: rgba(170,105,65,.13);
+  pointer-events: none;
+}
+
+.field-lines::before {
+  content: "";
+  position: absolute;
+  inset: 30%;
+  border: 2px solid rgba(255,255,255,.2);
+  background: rgba(170,105,65,.2);
+}
+
+.light {
+  position: fixed;
+  z-index: -1;
+  top: 3%;
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(circle, rgba(255,255,230,.28), transparent 68%);
+  pointer-events: none;
+}
+
+.light.left { left: -45px; }
+.light.right { right: -45px; }
+
+.light::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 8px;
+  height: 120px;
+  background: linear-gradient(#b7c5d5, #64748b);
+  transform: translateX(-50%);
+}
+
+.light::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 90px;
+  height: 15px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(90deg, #fff 0 7px, #aabbd1 8px 12px);
+  box-shadow: 0 0 25px #fff;
+}
+
+/* アプリ全体 */
+.app {
+  width: min(1050px, 94%);
+  margin: 0 auto;
+  padding: 28px 0 60px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.logo {
+  display: inline-block;
+  color: var(--yellow);
+  font-size: clamp(32px, 7vw, 58px);
+  font-weight: 1000;
+  font-style: italic;
+  letter-spacing: 2px;
+  text-shadow: 4px 4px 0 #c62828, 7px 7px 0 #071326;
+}
+
+.subtitle {
+  margin-top: 5px;
+  color: #d9e7ff;
+  font-size: 13px;
+  letter-spacing: 3px;
+  font-weight: bold;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 8px 25px rgba(0,0,0,.28);
+  backdrop-filter: blur(9px);
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  margin: 0 0 16px;
+  color: var(--yellow);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat {
+  background: rgba(255,255,255,.07);
+  padding: 13px 8px;
+  border-radius: 12px;
+  text-align: center;
+  border-bottom: 3px solid var(--blue);
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.stat-value {
+  font-size: 23px;
+  font-weight: 900;
+  margin-top: 5px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 13px;
+  border-radius: 20px;
+  background: #26344d;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2563eb, #60a5fa, #facc15);
+  border-radius: 20px;
+  transition: width .4s;
+}
+
+.progress-caption {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.input-row {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+input, button {
+  font: inherit;
+}
+
+input[type="text"], input[type="date"] {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #50617c;
+  background: #111e35;
+  color: white;
+  border-radius: 9px;
+  outline: none;
+}
+
+input[type="text"] { flex: 1; }
+input:focus { border-color: var(--yellow); }
+input[type="date"] { color-scheme: dark; }
+
+button {
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 16px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .15s, filter .15s;
+}
+
+button:hover {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+
+button:active { transform: translateY(1px); }
+
+.btn-blue { background: var(--blue); color: white; }
+.btn-red { background: var(--red); color: white; }
+.btn-yellow { background: var(--yellow); color: #172033; }
+.btn-muted { background: #34445e; color: white; }
+
+.quest-list {
+  display: grid;
+  gap: 10px;
+}
+
+.quest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 11px;
+  transition: .2s;
+}
+
+.quest.completed {
+  opacity: .62;
+  background: rgba(34,197,94,.08);
+}
+
+.quest.completed .quest-name {
+  text-decoration: line-through;
+  color: #a8b5c8;
+}
+
+.quest.overdue {
+  border: 1px solid #ef4444;
+  background: rgba(120,20,25,.3);
+}
+
+.quest.overdue .quest-name { color: #ff9b9b; }
+
+.quest.damaged {
+  animation: damage .8s infinite alternate;
+}
+
+@keyframes damage {
+  from { transform: rotate(-.25deg); }
+  to { transform: rotate(.25deg); }
+}
+
+.quest input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #22c55e;
+  flex-shrink: 0;
+}
+
+.quest-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.quest-name {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.quest-date {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.overdue-label {
+  color: #ff7777;
+  font-size: 11px;
+  font-weight: 900;
+  margin-top: 4px;
+}
+
+.delete-btn {
+  padding: 7px 10px;
+  background: rgba(230,57,70,.2);
+  color: #ff9b9b;
+  font-size: 12px;
+}
+
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: 25px 5px;
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.big-button {
+  width: 100%;
+  padding: 15px;
+  font-size: 16px;
+  margin-top: 8px;
+}
+
+.result {
+  min-height: 52px;
+  padding: 12px;
+  margin-top: 12px;
+  background: rgba(255,255,255,.07);
+  border-radius: 9px;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.inventory {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.item {
+  background: rgba(255,255,255,.07);
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.item-count {
+  color: var(--yellow);
+  font-weight: 900;
+  float: right;
+}
+
+.achievement-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.achievement {
+  background: rgba(255,255,255,.06);
+  border: 1px solid var(--border);
+  padding: 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: #8190a8;
+}
+
+.achievement.unlocked {
+  color: white;
+  border-color: var(--yellow);
+  background: rgba(250,204,21,.1);
+}
+
+.achievement strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translate(-50%, 150px);
+  background: var(--yellow);
+  color: #111827;
+  padding: 13px 22px;
+  border-radius: 30px;
+  font-weight: 900;
+  box-shadow: 0 5px 25px #0008;
+  transition: transform .35s;
+  z-index: 10;
+  text-align: center;
+  max-width: 90%;
+}
+
+.toast.show { transform: translate(-50%, 0); }
+
+footer {
+  text-align: center;
+  color: #aab5ca;
+  font-size: 11px;
+  margin-top: 28px;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 650px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .two-columns { grid-template-columns: 1fr; }
+  .app { width: 92%; padding-top: 20px; }
+  .panel { padding: 16px; }
+  .input-row > * { width: 100%; }
+  .input-row input[type="text"] { flex: auto; }
+  .achievement-list { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+<div class="stadium"></div>
+<div class="field-lines"></div>
+<div class="light left"></div>
+<div class="light right"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">⚾ マイクエスト</div>
+    <div class="subtitle">アーケードエディション · スタジアム</div>
+  </header>
+
+  <section class="panel">
+    <h2 class="section-title">⭐ プレイヤー情報</h2>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">レベル</div>
+        <div class="stat-value" id="level">1</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">ランク</div>
+        <div class="stat-value" id="rank">新人</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">コイン</div>
+        <div class="stat-value" id="coins">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">合計経験値</div>
+        <div class="stat-value" id="xp">0</div>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="xpBar"></div>
+    </div>
+    <div class="progress-caption">
+      <span id="xpProgress">0 / 100 経験値</span>
+      <span id="nextLevel">次のレベルまで</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">🏟 今日の進捗</h2>
+    <div id="dailyText">0 / 0 個達成</div>
+    <div class="progress-track">
+      <div class="progress-fill" id="dailyBar"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">⚡ 新しいクエスト</h2>
+    <div class="input-row">
+      <input type="text" id="questInput" placeholder="新しい目標を入力しよう！">
+      <input type="date" id="deadlineInput" aria-label="期限">
+      <button class="btn-yellow" id="addBtn">クエストを追加 ＋</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">📋 クエスト一覧</h2>
+    <div class="quest-list" id="questList"></div>
+  </section>
+
+  <div class="two-columns">
+    <section class="panel">
+      <h2 class="section-title">🎰 アイテムガチャ</h2>
+      <p style="font-size:13px;color:var(--muted)">
+        コインを50枚使ってアイテムをゲットしよう！
+      </p>
+      <button class="btn-yellow big-button" id="gachaBtn">ガチャを引く！ －50コイン</button>
+      <div class="result" id="gachaResult">何が出るかな？</div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">🍀 今日のおみくじ</h2>
+      <p style="font-size:13px;color:var(--muted)">
+        今日の運勢を占ってみよう！
+      </p>
+      <button class="btn-blue big-button" id="fortuneBtn">おみくじを引く</button>
+      <div class="result" id="fortuneResult">今日の運勢は……？</div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2 class="section-title">🎒 アイテム図鑑</h2>
+    <div class="inventory" id="inventory"></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">🏆 実績</h2>
+    <div class="achievement-list" id="achievements"></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">⚙ 設定</h2>
+    <button class="btn-red" id="resetBtn">すべてのデータをリセット</button>
+  </section>
+
+  <footer>目標を達成しよう · クエストを進めよう · 伝説のプレイヤーになろう</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = "my-quest-american-v1";
+
+const itemData = [
+  { id: "potion", name: "❤️ 回復ポーション", rarity: "ノーマル", weight: 40 },
+  { id: "feather", name: "🪶 幸運の羽", rarity: "ノーマル", weight: 30 },
+  { id: "star", name: "⭐ 星のかけら", rarity: "レア", weight: 18 },
+  { id: "crown", name: "👑 黄金の王冠", rarity: "スーパーレア", weight: 9 },
+  { id: "crystal", name: "💎 伝説の結晶", rarity: "最高レア", weight: 3 }
+];
+
+const fortunes = [
+  { name: "大吉", message: "最高の運勢！新しいことに挑戦するチャンス！" },
+  { name: "中吉", message: "いい流れが来ているよ。コツコツ進めよう！" },
+  { name: "小吉", message: "小さな幸運が見つかるかも。周りを見てみよう！" },
+  { name: "吉", message: "安定した一日。いつも通りが大切！" },
+  { name: "凶", message: "焦らず慎重に。今日は準備の日にしよう！" }
+];
+
+const achievementData = [
+  { id: "first", name: "🌱 はじめの一歩", desc: "最初のクエストを達成", check: d => d.completed >= 1 },
+  { id: "five", name: "⭐ 新人プレイヤー", desc: "5個のクエストを達成", check: d => d.completed >= 5 },
+  { id: "ten", name: "🏅 クエストマスター", desc: "10個のクエストを達成", check: d => d.completed >= 10 },
+  { id: "level5", name: "⬆ レベルアップ！", desc: "レベル5に到達", check: d => d.level >= 5 },
+  { id: "gacha", name: "🎰 ガチャデビュー", desc: "ガチャを1回引く", check: d => d.gachaCount >= 1 },
+  { id: "rare", name: "💎 レアアイテム発見", desc: "スーパーレア以上を獲得", check: d => d.rareFound },
+  { id: "fortune", name: "🍀 運勢チェック", desc: "おみくじを引く", check: d => d.fortuneDate !== "" }
+];
+
+function defaultData() {
+  return {
+    quests: [],
+    xp: 0,
+    coins: 0,
+    inventory: {},
+    gachaCount: 0,
+    rareFound: false,
+    fortuneDate: "",
+    fortuneResult: null,
+    unlocked: []
+  };
+}
+
+function loadData() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!saved || typeof saved !== "object") return defaultData();
+
+    const base = defaultData();
+
+    base.quests = Array.isArray(saved.quests)
+      ? saved.quests.filter(q =>
+          q && typeof q.id === "string" &&
+          typeof q.name === "string" &&
+          typeof q.done === "boolean"
+        ).map(q => ({
+          id: q.id,
+          name: q.name.slice(0, 120),
+          done: q.done,
+          deadline: typeof q.deadline === "string" ? q.deadline : ""
+        }))
+      : [];
+
+    base.xp = Number.isFinite(saved.xp) ? Math.max(0, saved.xp) : 0;
+    base.coins = Number.isFinite(saved.coins) ? Math.max(0, saved.coins) : 0;
+    base.gachaCount = Number.isFinite(saved.gachaCount) ? Math.max(0, saved.gachaCount) : 0;
+    base.rareFound = saved.rareFound === true;
+    base.fortuneDate = typeof saved.fortuneDate === "string" ? saved.fortuneDate : "";
+    base.fortuneResult = saved.fortuneResult && typeof saved.fortuneResult === "object"
+      ? saved.fortuneResult : null;
+    base.unlocked = Array.isArray(saved.unlocked)
+      ? saved.unlocked.filter(x => typeof x === "string")
+      : [];
+
+    if (saved.inventory && typeof saved.inventory === "object") {
+      for (const item of itemData) {
+        const count = Number(saved.inventory[item.id]);
+        base.inventory[item.id] = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+      }
+    }
+
+    return base;
+  } catch {
+    return defaultData();
+  }
+}
+
+let data = loadData();
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function getLevel() {
+  return Math.floor(data.xp / 100) + 1;
+}
+
+function getRank() {
+  const level = getLevel();
+  if (level >= 20) return "伝説";
+  if (level >= 15) return "エース";
+  if (level >= 10) return "プロ";
+  if (level >= 5) return "ベテラン";
+  if (level >= 3) return "新人＋";
+  return "新人";
+}
+
+function todayString() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function addQuest() {
+  const input = document.getElementById("questInput");
+  const deadline = document.getElementById("deadlineInput");
+  const name = input.value.trim();
+
+  if (!name) {
+    showToast("クエスト名を入力してね！");
+    input.focus();
+    return;
+  }
+
+  data.quests.push({
+    id: globalThis.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : String(Date.now()) + Math.random(),
+    name,
+    done: false,
+    deadline: deadline.value
+  });
+
+  input.value = "";
+  deadline.value = "";
+  save();
+  render();
+  showToast("新しいクエストを追加したよ！");
+}
+
+function completeQuest(id, checked) {
+  const quest = data.quests.find(q => q.id === id);
+  if (!quest || quest.done === checked) return;
+
+  quest.done = checked;
+
+  if (checked) {
+    data.xp += 30;
+    data.coins += 20;
+    showToast("クエスト達成！ 経験値＋30　コイン＋20");
+  }
+
+  save();
+  render();
+}
+
+function deleteQuest(id) {
+  if (!confirm("このクエストを削除しますか？")) return;
+  data.quests = data.quests.filter(q => q.id !== id);
+  save();
+  render();
+}
+
+function isOverdue(quest) {
+  return !quest.done && quest.deadline && quest.deadline < todayString();
+}
+
+function renderQuests() {
+  const list = document.getElementById("questList");
+  list.replaceChildren();
+
+  if (data.quests.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "クエストはまだありません。最初の目標を追加しよう！";
+    list.appendChild(empty);
+    return;
+  }
+
+  data.quests.forEach(quest => {
+    const overdue = isOverdue(quest);
+
+    const row = document.createElement("div");
+    row.className = "quest";
+    if (quest.done) row.classList.add("completed");
+    if (overdue) row.classList.add("overdue", "damaged");
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = quest.done;
+    checkbox.setAttribute("aria-label", quest.name + "を完了");
+    checkbox.addEventListener("change", () => completeQuest(quest.id, checkbox.checked));
+
+    const content = document.createElement("div");
+    content.className = "quest-content";
+
+    const name = document.createElement("div");
+    name.className = "quest-name";
+    name.textContent = quest.name;
+
+    const date = document.createElement("div");
+    date.className = "quest-date";
+    date.textContent = quest.deadline
+      ? "達成期限：" + quest.deadline
+      : "期限なし";
+
+    content.append(name, date);
+
+    if (overdue) {
+      const warning = document.createElement("div");
+      warning.className = "overdue-label";
+      warning.textContent = "⚠ 期限切れ！ クエストがボロボロになっている……";
+      content.appendChild(warning);
+    }
+
+    const del = document.createElement("button");
+    del.className = "delete-btn";
+    del.textContent = "削除";
+    del.addEventListener("click", () => deleteQuest(quest.id));
+
+    row.append(checkbox, content, del);
+    list.appendChild(row);
+  });
+}
+
+function renderStatus() {
+  const level = getLevel();
+  const xpInLevel = data.xp % 100;
+
+  document.getElementById("level").textContent = level;
+  document.getElementById("rank").textContent = getRank();
+  document.getElementById("coins").textContent = data.coins;
+  document.getElementById("xp").textContent = data.xp;
+  document.getElementById("xpBar").style.width = xpInLevel + "%";
+  document.getElementById("xpProgress").textContent = xpInLevel + " / 100 経験値";
+  document.getElementById("nextLevel").textContent = "次のレベル：" + (level + 1);
+
+  const completed = data.quests.filter(q => q.done).length;
+  const total = data.quests.length;
+  const percent = total ? completed / total * 100 : 0;
+
+  document.getElementById("dailyText").textContent =
+    `${completed} / ${total} 個達成`;
+  document.getElementById("dailyBar").style.width = percent + "%";
+}
+
+function drawGacha() {
+  if (data.coins < 50) {
+    showToast("コインが足りないよ！");
+    return;
+  }
+
+  data.coins -= 50;
+  data.gachaCount++;
+
+  const roll = Math.random() * 100;
+  let total = 0;
+  let selected = itemData[0];
+
+  for (const item of itemData) {
+    total += item.weight;
+    if (roll < total) {
+      selected = item;
+      break;
+    }
+  }
+
+  data.inventory[selected.id] = (data.inventory[selected.id] || 0) + 1;
+
+  if (selected.rarity === "スーパーレア" || selected.rarity === "最高レア") {
+    data.rareFound = true;
+  }
+
+  document.getElementById("gachaResult").textContent =
+    `${selected.name} を獲得！【${selected.rarity}】`;
+
+  save();
+  render();
+  showToast("アイテムを獲得したよ！");
+}
+
+function drawFortune() {
+  const today = todayString();
+
+  if (data.fortuneDate === today && data.fortuneResult) {
+    document.getElementById("fortuneResult").textContent =
+      data.fortuneResult.name + "：" + data.fortuneResult.message;
+    showToast("今日のおみくじはもう引いているよ！");
+    return;
+  }
+
+  const result = fortunes[Math.floor(Math.random() * fortunes.length)];
+  data.fortuneDate = today;
+  data.fortuneResult = result;
+
+  document.getElementById("fortuneResult").textContent =
+    result.name + "：" + result.message;
+
+  save();
+  renderAchievements();
+  showToast("今日の運勢は「" + result.name + "」！");
+}
+
+function renderFortune() {
+  const result = document.getElementById("fortuneResult");
+
+  if (data.fortuneDate === todayString() && data.fortuneResult) {
+    result.textContent =
+      data.fortuneResult.name + "：" + data.fortuneResult.message;
+  } else {
+    result.textContent = "今日の運勢は……？";
+  }
+}
+
+function renderInventory() {
+  const container = document.getElementById("inventory");
+  container.replaceChildren();
+
+  itemData.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "item";
+
+    const name = document.createElement("span");
+    name.textContent = item.name;
+
+    const count = document.createElement("span");
+    count.className = "item-count";
+    count.textContent = "× " + (data.inventory[item.id] || 0);
+
+    div.append(name, count);
+    container.appendChild(div);
+  });
+}
+
+function renderAchievements() {
+  const container = document.getElementById("achievements");
+  container.replaceChildren();
+
+  const completed = data.quests.filter(q => q.done).length;
+  const state = {
+    completed,
+    level: getLevel(),
+    gachaCount: data.gachaCount,
+    rareFound: data.rareFound,
+    fortuneDate: data.fortuneDate
+  };
+
+  achievementData.forEach(item => {
+    const unlocked = item.check(state);
+
+    if (unlocked && !data.unlocked.includes(item.id)) {
+      data.unlocked.push(item.id);
+      showToast("🏆 新しい実績を解除したよ！");
+      save();
+    }
+
+    const div = document.createElement("div");
+    div.className = "achievement";
+    if (unlocked) div.classList.add("unlocked");
+
+    const title = document.createElement("strong");
+    title.textContent = (unlocked ? "🏆 " : "🔒 ") + item.name;
+
+    const desc = document.createElement("span");
+    desc.textContent = item.desc;
+
+    div.append(title, desc);
+    container.appendChild(div);
+  });
+}
+
+function render() {
+  renderStatus();
+  renderQuests();
+  renderInventory();
+  renderAchievements();
+  renderFortune();
+}
+
+document.getElementById("addBtn").addEventListener("click", addQuest);
+
+document.getElementById("questInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") addQuest();
+});
+
+document.getElementById("gachaBtn").addEventListener("click", drawGacha);
+document.getElementById("fortuneBtn").addEventListener("click", drawFortune);
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (!confirm("本当にすべてのデータをリセットしますか？\nこの操作は取り消せません。")) return;
+
+  data = defaultData();
+  save();
+
+  document.getElementById("gachaResult").textContent = "何が出るかな？";
+  document.getElementById("fortuneResult").textContent = "今日の運勢は……？";
+
+  render();
+  showToast("データをリセットしました！");
+});
+
+render();
+</script>
+</body>
+</html>
